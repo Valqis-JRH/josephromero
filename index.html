@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Está listo para producción? Verificación de código con IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f5f1;
+  --surface:#ffffff;
+  --ink:#1d1b2e;
+  --ink-soft:#5a5770;
+  --line:#e2dfd6;
+  --accent:#3647c2;
+  --accent-soft:#eceeff;
+  --ok:#2d6a4f;
+  --warn:#a5401f;
+  --mono-bg:#f1efe9;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+h1,h2,h3,h4{font-family:"Newsreader",Georgia,serif;font-weight:600;margin:0;text-wrap:balance;}
+p{margin:0;line-height:1.68;}
+button{font-family:inherit;cursor:pointer;}
+a{color:var(--accent);text-decoration:none;}
+a:hover{text-decoration:underline;}
+
+.nav{position:sticky;top:0;z-index:5;background:rgba(246,245,241,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);}
+.nav-in{max-width:1080px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;}
+.brand{font-family:"Newsreader",serif;font-weight:600;font-size:16px;}
+.brand span{color:var(--accent);}
+.nav-links{display:flex;gap:20px;flex-wrap:wrap;list-style:none;margin:0;padding:0;}
+.nav-links a{font-size:13.5px;color:var(--ink-soft);}
+.nav-links a:hover{color:var(--accent);}
+
+.wrap-wide{max-width:960px;margin:0 auto;padding:0 32px;}
+
+.hero{padding:76px 0 56px;}
+.eyebrow{font-size:13px;color:var(--accent);font-weight:500;margin-bottom:18px;display:block;}
+.hero h1{font-size:44px;line-height:1.18;max-width:17ch;margin-bottom:22px;}
+.hero .dek{font-size:18px;color:var(--ink-soft);max-width:58ch;margin-bottom:28px;}
+.byline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-soft);padding-top:22px;border-top:1px solid var(--line);}
+.byline b{color:var(--ink);font-weight:600;}
+.byline .dot{opacity:.5;}
+.print-btn{margin-left:auto;border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:7px 16px;font-size:13px;color:var(--ink-soft);}
+.print-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+.layout{display:grid;grid-template-columns:200px 1fr;gap:56px;align-items:start;}
+.toc{position:sticky;top:84px;margin:0;}
+.toc p{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-soft);margin-bottom:18px;font-weight:600;}
+.toc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;}
+.toc-item{border-left:2px solid transparent;padding:9px 0 9px 18px;transition:border-color .15s;}
+.toc-item a{display:block;font-size:15.5px;color:var(--ink-soft);}
+.toc-item a:hover{color:var(--ink);text-decoration:none;}
+.toc-item.active{border-left-color:var(--accent);}
+.toc-item.active a{color:var(--ink);font-weight:600;}
+
+.sec{padding:52px 0;border-top:1px solid var(--line);scroll-margin-top:72px;}
+.sec:first-of-type{border-top:none;}
+.sec-tag{font-size:13px;color:var(--accent);font-weight:500;margin-bottom:10px;display:block;}
+.sec h2{font-size:28px;margin-bottom:20px;}
+.sec>p{font-size:16.5px;color:var(--ink-soft);margin-bottom:16px;max-width:66ch;}
+.sec>p:last-of-type{margin-bottom:0;}
+.lede{font-size:21px;font-style:italic;color:var(--ink);margin-bottom:18px;max-width:34ch;line-height:1.4;}
+
+table.q{width:100%;border-collapse:collapse;margin-top:8px;}
+table.q th{text-align:left;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);padding:0 16px 12px 0;border-bottom:1px solid var(--line);font-weight:500;}
+table.q td{padding:16px 16px 16px 0;border-bottom:1px solid var(--line);font-size:14.5px;vertical-align:top;color:var(--ink-soft);}
+table.q td.q-name{color:var(--ink);font-weight:500;width:150px;}
+table.q td.q-who{color:var(--accent);white-space:nowrap;width:150px;}
+
+.principios{margin-top:8px;display:flex;flex-direction:column;gap:20px;counter-reset:p;}
+.principio{display:flex;gap:18px;}
+.principio::before{counter-increment:p;content:counter(p);font-family:"Newsreader",serif;font-size:17px;color:var(--accent);flex:none;width:28px;}
+.principio h4{font-size:16px;margin-bottom:4px;}
+.principio p{font-size:14.5px;color:var(--ink-soft);}
+
+.stepper{margin-top:24px;}
+.step-badges{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap;}
+.step-badge{border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:8px 16px;font-size:13.5px;color:var(--ink-soft);}
+.step-badge.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:500;}
+.step-panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:26px 28px;}
+.step-panel h4{font-size:18px;margin-bottom:10px;}
+.step-panel p{font-size:15px;color:var(--ink-soft);}
+.step-actions{display:flex;gap:10px;margin-top:20px;}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:20px;padding:9px 18px;font-size:13.5px;}
+.btn:hover{opacity:.9;}
+.btn-ghost{border:1px solid var(--line);background:transparent;color:var(--ink-soft);border-radius:20px;padding:9px 18px;font-size:13.5px;}
+.btn-ghost:hover{border-color:var(--ink-soft);color:var(--ink);}
+.parallel-note{margin-top:22px;padding:18px 22px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;}
+.parallel-note p{font-size:14px;color:var(--ink-soft);}
+.parallel-note b{color:var(--ink);}
+
+.prompt{border:1px solid var(--line);border-radius:10px;margin-top:14px;overflow:hidden;background:var(--surface);}
+.prompt-head{width:100%;display:flex;align-items:center;justify-content:space-between;padding:18px 22px;background:transparent;border:none;text-align:left;}
+.prompt-head h4{font-size:16px;}
+.prompt-head span{font-size:13px;color:var(--accent);}
+.prompt-body{padding:0 22px 22px;display:none;}
+.prompt-body.open{display:block;}
+.prompt-body pre{margin:0;background:var(--mono-bg);border:1px solid var(--line);border-radius:6px;padding:16px 18px;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.7;color:var(--ink);white-space:pre-wrap;}
+
+.code-compare{display:flex;flex-direction:column;gap:22px;margin-top:24px;}
+.code-h{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:8px;}
+pre.code{margin:0;background:var(--mono-bg);border:1px solid var(--line);border-radius:8px;padding:18px;font-family:"JetBrains Mono",monospace;font-size:12.5px;line-height:1.7;overflow-x:auto;color:var(--ink);}
+.bad{color:var(--warn);text-decoration:underline;text-decoration-style:wavy;}
+.ok{color:var(--ok);}
+.findings{margin-top:24px;display:flex;flex-direction:column;gap:2px;}
+.finding{display:grid;grid-template-columns:90px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--line);}
+.finding:last-child{border-bottom:1px solid var(--line);}
+.finding .rule{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--accent);padding-top:2px;}
+.finding p{font-size:14.5px;color:var(--ink-soft);}
+.gate{margin-top:28px;display:flex;align-items:center;gap:14px;padding:18px 22px;background:var(--surface);border:1px solid var(--ok);border-radius:10px;}
+.gate .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none;}
+.gate p{font-size:14.5px;}
+.gate b{color:var(--ok);}
+ul.checklist{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;}
+ul.checklist li{font-size:14.5px;color:var(--ink-soft);padding-left:26px;position:relative;}
+ul.checklist li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:600;}
+
+ul.limits{margin:20px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:14px;}
+ul.limits li{font-size:15px;color:var(--ink-soft);padding-left:20px;position:relative;line-height:1.6;}
+ul.limits li::before{content:"–";position:absolute;left:0;color:var(--warn);}
+
+.foot{border-top:1px solid var(--line);padding:44px 0 64px;}
+.foot p{font-size:14px;color:var(--ink-soft);}
+.foot .name{font-family:"Newsreader",serif;font-weight:600;font-size:17px;color:var(--ink);margin-bottom:4px;}
+
+@media print{
+  .nav,.print-btn,.step-actions,.prompt-head span{display:none!important;}
+  .layout{grid-template-columns:1fr;}
+  .toc{position:static;}
+  .prompt-body{display:block!important;}
+  body{background:#fff;}
+  a{color:var(--ink);text-decoration:underline;}
+}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;}
+  .toc{position:static;border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:8px;}
+  .toc-list{flex-direction:row;flex-wrap:wrap;gap:4px 18px;}
+  .toc-item{border-left:none;border-bottom:2px solid transparent;padding:6px 0;}
+  .toc-item.active{border-left-color:transparent;border-bottom-color:var(--accent);}
+}
+@media (max-width:680px){
+  .hero h1{font-size:32px;max-width:none;}
+  .code-compare{grid-template-columns:1fr;}
+  .finding{grid-template-columns:70px 1fr;}
+  .nav-links{display:none;}
+  .print-btn{margin-left:0;}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-in">
+    <div class="brand">SI806 <span>·</span> Blog</div>
+    <ul class="nav-links">
+      <li><a href="#problema">El problema</a></li>
+      <li><a href="#preguntas">Las preguntas</a></li>
+      <li><a href="#principios">Principios</a></li>
+      <li><a href="#pipeline">El pipeline</a></li>
+      <li><a href="#prompts">Los prompts</a></li>
+      <li><a href="#caso">El caso</a></li>
+      <li><a href="#limites">Límites</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="wrap-wide">
+  <header class="hero">
+    <span class="eyebrow">Blog · SI806</span>
+    <h1>¿Está listo para producción el código que entrega la IA?</h1>
+    <p class="dek">Una manera de responder esa pregunta sin adivinar: tres indicaciones dirigidas al modelo, dos herramientas automáticas, y una persona que decide con evidencia, no con intuición.</p>
+    <div class="byline">
+      <b>Joseph Romero Huahuasonco</b>
+      <span class="dot">·</span>
+      <span>SI806, Desarrollo Adaptativo e Integración de Software, UNI</span>
+      <span class="dot">·</span>
+      <span>29 de noviembre de 2026</span>
+      <button class="print-btn" onclick="window.print()">Imprimir / Guardar como PDF</button>
+    </div>
+  </header>
+
+  <div class="layout">
+  <aside class="toc">
+    <p>En esta entrada</p>
+    <ul class="toc-list" id="toc-list">
+      <li class="toc-item" data-target="problema"><a href="#problema">El problema</a></li>
+      <li class="toc-item" data-target="preguntas"><a href="#preguntas">Las tres preguntas</a></li>
+      <li class="toc-item" data-target="principios"><a href="#principios">Ocho principios</a></li>
+      <li class="toc-item" data-target="pipeline"><a href="#pipeline">El pipeline en acción</a></li>
+      <li class="toc-item" data-target="prompts"><a href="#prompts">Los prompts completos</a></li>
+      <li class="toc-item" data-target="caso"><a href="#caso">Un caso analizado</a></li>
+      <li class="toc-item" data-target="limites"><a href="#limites">Lo que este método no garantiza</a></li>
+    </ul>
+  </aside>
+  <div class="content">
+
+  <section class="sec" id="problema">
+    <span class="sec-tag">01</span>
+    <h2>El problema</h2>
+    <p class="lede">¿Cómo asegurar que el código generado con IA no tiene errores, no es vulnerable y no contiene malas prácticas?</p>
+    <p>La inteligencia artificial multiplica errores a la misma velocidad con la que acelera la entrega de código. Y el código que "funciona" pero nadie necesita también tiene costo: documentarlo, probarlo y desplegarlo es trabajo que no aporta nada. Aceptar ese código sin revisarlo es cómodo, pero quien firma el commit es quien responde por él, no el modelo que lo escribió.</p>
+    <p>Por eso conviene aplicar un procedimiento de verificación fijo, antes de aceptar código generado con IA, en vez de confiar en que "se ve bien" a simple vista.</p>
+  </section>
+
+  <section class="sec" id="preguntas">
+    <span class="sec-tag">02</span>
+    <h2>Las tres preguntas que hay que responder</h2>
+    <p>Son las mismas que pide este curso. Cada una tiene un responsable distinto dentro del proceso.</p>
+    <table class="q">
+      <thead><tr><th>Pregunta</th><th>Evidencia que se busca</th><th>Quién la responde</th></tr></thead>
+      <tbody>
+        <tr><td class="q-name">¿Es código de IA?</td><td>Nombres genéricos, sobre-ingeniería, inconsistencias de idioma, código que nadie usa.</td><td class="q-who">Prompt 1</td></tr>
+        <tr><td class="q-name">¿Tiene errores o vulnerabilidades?</td><td>Variables nulas sin controlar, catch vacíos, inyección, datos expuestos.</td><td class="q-who">Prompt 2 · Checkmarx</td></tr>
+        <tr><td class="q-name">¿Tiene malas prácticas?</td><td>Acoplamiento, formato, comentarios, manejo de recursos.</td><td class="q-who">Prompt 3 · SonarQube</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sec" id="principios">
+    <span class="sec-tag">03</span>
+    <h2>Ocho principios de revisión</h2>
+    <p>El código se mide contra ocho criterios técnicos. Ninguno se evalúa solo: forman un mismo marco.</p>
+    <div class="principios">
+      <div class="principio"><div><h4>Acoplamiento</h4><p>Muchas referencias o importaciones, y poco uso de interfaces, son señal de alto acoplamiento entre clases.</p></div></div>
+      <div class="principio"><div><h4>Registro de errores</h4><p>Cuando algo falla, el detalle completo queda registrado; no basta con un mensaje genérico sin control.</p></div></div>
+      <div class="principio"><div><h4>Excepciones</h4><p>Toda excepción se captura, nunca con un bloque catch vacío ni de forma genérica.</p></div></div>
+      <div class="principio"><div><h4>Seguridad</h4><p>Sin variables públicas; los parámetros recibidos en métodos o constructores se clonan antes de usarse.</p></div></div>
+      <div class="principio"><div><h4>Formato</h4><p>Todo if, while o for lleva llaves, incluso cuando el bloque tiene una sola línea.</p></div></div>
+      <div class="principio"><div><h4>Comentarios</h4><p>Sin comentarios innecesarios, desactualizados, ni código dejado comentado.</p></div></div>
+      <div class="principio"><div><h4>Diseño</h4><p>Sin cadenas de if/else evitables; toda conexión abierta a una base de datos se cierra siempre.</p></div></div>
+      <div class="principio"><div><h4>Código sin uso</h4><p>Sin constructores que nadie invoca ni valores nulos de más; se importa solo la clase que se usa.</p></div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="pipeline">
+    <span class="sec-tag">04</span>
+    <h2>El pipeline en acción</h2>
+    <p>Tres indicaciones se ejecutan en secuencia sobre el mismo código. Cada una recibe el resultado de la anterior.</p>
+    <div class="stepper">
+      <div class="step-badges" id="step-badges"></div>
+      <div class="step-panel">
+        <h4 id="step-title"></h4>
+        <p id="step-desc"></p>
+      </div>
+      <div class="step-actions">
+        <button class="btn" id="step-next">Ver paso siguiente</button>
+        <button class="btn-ghost" id="step-reset">Reiniciar</button>
+      </div>
+    </div>
+    <div class="parallel-note">
+      <p><b>En paralelo</b>, sobre el mismo repositorio: SonarQube revisa complejidad, métodos vacíos, recursos sin cerrar y duplicación en cada commit; Checkmarx revisa inyección SQL, datos sensibles expuestos y validación de entradas según el listado OWASP Top 10.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="prompts">
+    <span class="sec-tag">05</span>
+    <h2>Los prompts completos</h2>
+    <p>Listos para copiar y usar sobre cualquier código Java.</p>
+
+    <div class="prompt">
+      <button class="prompt-head" data-toggle="p1"><h4>Prompt 1 · Diagnóstico</h4><span>Ver prompt completo</span></button>
+      <div class="prompt-body" id="p1">
+        <pre>Actúa como revisor senior. Analiza el código y lista: (1) qué patrones sugieren que fue generado por IA, como nombres genéricos, inconsistencias de idioma en identificadores (por ejemplo, variables en inglés dentro de un proyecto en español), comentarios redundantes, código no usado o sobre-ingeniería, y (2) qué podría simplificarse. No reescribas todavía, solo diagnostica.</pre>
+      </div>
+    </div>
+
+    <div class="prompt">
+      <button class="prompt-head" data-toggle="p2"><h4>Prompt 2 · Control de calidad y seguridad</h4><span>Ver prompt completo</span></button>
+      <div class="prompt-body" id="p2">
+        <pre>Actúa como QA y seguridad. Revisa línea por línea: (1) variables sin inicializar o posiblemente nulas, (2) catch vacíos que ocultan el error, (3) excepciones no controladas, (4) inyección SQL o datos sensibles expuestos. Indica línea y riesgo.</pre>
+      </div>
+    </div>
+
+    <div class="prompt">
+      <button class="prompt-head" data-toggle="p3"><h4>Prompt 3 · Arquitectura</h4><span>Ver prompt completo</span></button>
+      <div class="prompt-body" id="p3">
+        <pre>Actúa como arquitecto. Evalúa: (1) acoplamiento (dependencias e imports), (2) uso de llaves en if, while y for, (3) comentarios innecesarios o desincronizados, (4) cierre de recursos. Entrega el código corregido con la justificación de cada cambio.</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="caso">
+    <span class="sec-tag">06</span>
+    <h2>Un caso analizado</h2>
+    <p>Fragmento típico de código generado con IA: calcula el monto con descuento de un cliente y compila sin problemas en el caso feliz.</p>
+    <div class="code-compare">
+      <div class="code-col">
+        <p class="code-h">Antes</p>
+        <pre class="code">public void procesarCreditos(List&lt;Cliente&gt; clientes, double descuentoPct) {
+    for (Cliente c : clientes) {
+        double monto <span class="bad">= 0;</span>
+        try {
+            monto = c.getMonto() * (1 - descuentoPct);
+        } <span class="bad">catch (Exception e) {
+        }</span>
+        System.out.println(monto);
+    }
+}</pre>
+      </div>
+      <div class="code-col">
+        <p class="code-h">Después</p>
+        <pre class="code">public void procesarCreditos(List&lt;Cliente&gt; clientes, double descuentoPct) {
+    for (Cliente c : clientes) {
+        try {
+            double monto = c.getMonto() * (1 - descuentoPct);
+            <span class="ok">logger.info("Monto procesado: " + monto);</span>
+        } <span class="ok">catch (NullPointerException e) {
+            logger.error("Cliente invalido: " + c, e);
+        }</span>
+    }
+}</pre>
+      </div>
+    </div>
+    <div class="findings">
+      <div class="finding"><span class="rule">PROMPT-1</span><p>Sin nombres en inglés ni rasgos fuertes de IA, pero sí señales de código apresurado: no hay registro de errores y la excepción se captura de forma genérica.</p></div>
+      <div class="finding"><span class="rule">PROMPT-2</span><p>Línea 3: <code>monto = 0</code> disfraza un fallo como resultado válido. Línea 6: <code>catch (Exception e) {}</code> vacío, riesgo de <code>NullPointerException</code> silenciosa.</p></div>
+      <div class="finding"><span class="rule">PROMPT-3</span><p>Elimina el valor por defecto, captura <code>NullPointerException</code> en concreto y agrega registro con <code>logger.error</code> y <code>logger.info</code>.</p></div>
+    </div>
+    <ul class="checklist">
+      <li>Prompt 1 ejecutado: sin rasgos de sobre-ingeniería ni código muerto</li>
+      <li>Prompt 2 ejecutado: sin catch vacíos ni variables nulas sin controlar</li>
+      <li>Prompt 3 ejecutado: acoplamiento, formato y recursos corregidos</li>
+      <li>SonarQube sin problemas críticos ni bloqueantes</li>
+      <li>Checkmarx sin vulnerabilidades altas del listado OWASP Top 10</li>
+      <li>La justificación de cada cambio queda documentada</li>
+    </ul>
+    <div class="gate"><span class="dot"></span><p>Resultado del quality gate: <b>aprobado</b>. Las seis casillas se cumplen.</p></div>
+  </section>
+
+  <section class="sec" id="limites">
+    <span class="sec-tag">07</span>
+    <h2>Lo que este método no garantiza</h2>
+    <ul class="limits">
+      <li>No demuestra quién escribió el código: solo describe rasgos que suelen acompañar al código generado con IA.</li>
+      <li>Se probó sobre un único caso; no mide qué tan preciso es en proyectos reales y a gran escala.</li>
+      <li>No reemplaza a SonarQube ni a Checkmarx: los complementa, cubriendo el criterio de contexto que esas herramientas no evalúan.</li>
+      <li>Dos ejecuciones del mismo prompt sobre el mismo código pueden no dar exactamente el mismo resultado.</li>
+    </ul>
+    <p style="margin-top:24px;">Las tres indicaciones aportan el criterio humano para entender el contexto y la lógica del negocio. SonarQube y Checkmarx revisan de forma automática el cien por ciento del código en busca de errores y vulnerabilidades conocidas, algo que una sola persona difícilmente verifica a mano en todo un proyecto. Ningún método reemplaza al otro.</p>
+  </section>
+
+  <footer class="foot">
+    <p class="name">Joseph Romero Huahuasonco</p>
+    <p>SI806, Desarrollo Adaptativo e Integración de Software, UNI. Entrada de blog sobre verificación de código generado con IA.</p>
+  </footer>
+
+  </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---- stepper ----
+  var stepData = [
+    { title: "Diagnóstico", desc: "Se revisa si el código tiene rasgos propios de la IA: sobre-ingeniería, nombres genéricos, código que nadie usa." },
+    { title: "Errores y vulnerabilidades", desc: "Se revisa línea por línea en busca de valores nulos sin controlar, catch vacíos, excepciones sin control e inyección de código." },
+    { title: "Malas prácticas", desc: "Se corrige acoplamiento, formato, comentarios y manejo de recursos, y se entrega el código ya corregido con su justificación." }
+  ];
+  var step = 0;
+  var badgesEl = document.getElementById("step-badges");
+  var titleEl = document.getElementById("step-title");
+  var descEl = document.getElementById("step-desc");
+
+  function renderStep(){
+    badgesEl.innerHTML = "";
+    stepData.forEach(function(s, i){
+      var span = document.createElement("span");
+      span.className = "step-badge" + (i === step ? " active" : "");
+      span.textContent = (i + 1) + ". " + s.title;
+      badgesEl.appendChild(span);
+    });
+    titleEl.textContent = stepData[step].title;
+    descEl.textContent = stepData[step].desc;
+  }
+  document.getElementById("step-next").addEventListener("click", function(){
+    step = (step + 1) % stepData.length;
+    renderStep();
+  });
+  document.getElementById("step-reset").addEventListener("click", function(){
+    step = 0;
+    renderStep();
+  });
+  renderStep();
+
+  // ---- prompt accordions ----
+  document.querySelectorAll(".prompt-head").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var id = btn.getAttribute("data-toggle");
+      var body = document.getElementById(id);
+      var open = body.classList.toggle("open");
+      btn.querySelector("span").textContent = open ? "Ocultar" : "Ver prompt completo";
+    });
+  });
+
+  // ---- scrollspy for TOC ----
+  var tocItems = document.querySelectorAll(".toc-item");
+  var sections = document.querySelectorAll(".sec[id]");
+  var observer = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting) {
+        tocItems.forEach(function(it){
+          it.classList.toggle("active", it.getAttribute("data-target") === e.target.id);
+        });
+      }
+    });
+  }, { rootMargin: "-35% 0px -55% 0px" });
+  sections.forEach(function(s){ observer.observe(s); });
+})();
+</script>
+
+</body>
+</html>
